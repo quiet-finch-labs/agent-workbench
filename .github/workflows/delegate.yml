@@ -1,0 +1,72 @@
+name: delegate
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: Task for the DeepSeek coding agent
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Claude Code CLI
+        run: npm install --global @anthropic-ai/claude-code
+
+      - name: Run DeepSeek agent
+        env:
+          ANTHROPIC_BASE_URL: https://api.deepseek.com/anthropic
+          ANTHROPIC_AUTH_TOKEN: ${{ secrets.DEEPSEEK_API_KEY }}
+          ANTHROPIC_MODEL: deepseek-flash
+          ANTHROPIC_SMALL_FAST_MODEL: deepseek-flash
+          CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
+          TASK: ${{ inputs.task }}
+        run: |
+          set -o pipefail
+          claude -p "$TASK" --dangerously-skip-permissions --output-format text 2>&1 | tee "$RUNNER_TEMP/result.md"
+
+      - name: Commit and open PR
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE: ${{ github.event.repository.default_branch }}
+        run: |
+          set -euo pipefail
+          BRANCH="agent/run-${GITHUB_RUN_ID}"
+          if [ -n "$(git status --porcelain)" ]; then
+            git checkout -b "$BRANCH"
+            git add -A
+            git commit -m "agent: run ${GITHUB_RUN_NUMBER}"
+          elif [ "$(git rev-list --count "origin/${BASE}..HEAD")" -gt 0 ]; then
+            git checkout -b "$BRANCH"
+          else
+            echo "No changes produced"
+            exit 0
+          fi
+          git push -u origin HEAD
+          gh pr create \
+            --title "agent: run ${GITHUB_RUN_NUMBER}" \
+            --body-file "$RUNNER_TEMP/result.md" \
+            --base "$BASE" \
+            --head "$BRANCH"
+
+      - name: Upload result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: result
+          path: ${{ runner.temp }}/result.md
+          retention-days: 1
