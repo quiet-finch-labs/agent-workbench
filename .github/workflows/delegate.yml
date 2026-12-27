@@ -45,6 +45,8 @@ jobs:
           BASE: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           BRANCH="agent/run-${GITHUB_RUN_ID}"
           if [ -n "$(git status --porcelain)" ]; then
             git checkout -b "$BRANCH"
