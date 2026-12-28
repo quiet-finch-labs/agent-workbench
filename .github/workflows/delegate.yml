@@ -15,7 +15,7 @@ permissions:
 jobs:
   agent:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
 
@@ -26,12 +26,12 @@ jobs:
       - name: Install Claude Code CLI
         run: npm install --global @anthropic-ai/claude-code
 
-      - name: Run DeepSeek agent
+      - name: Run OpenGateway eco agent
         env:
-          ANTHROPIC_BASE_URL: https://api.deepseek.com/anthropic
-          ANTHROPIC_AUTH_TOKEN: ${{ secrets.DEEPSEEK_API_KEY }}
-          ANTHROPIC_MODEL: deepseek-flash
-          ANTHROPIC_SMALL_FAST_MODEL: deepseek-flash
+          ANTHROPIC_BASE_URL: https://apis.opengateway.ai
+          ANTHROPIC_AUTH_TOKEN: ${{ secrets.OPENGATEWAY_API_KEY }}
+          ANTHROPIC_MODEL: deepseek/deepseek-v4.1-flash-eco
+          ANTHROPIC_SMALL_FAST_MODEL: deepseek/deepseek-v4.1-flash-eco
           CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1"
           TASK: ${{ inputs.task }}
         run: |
